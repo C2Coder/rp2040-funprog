@@ -5,7 +5,7 @@
 
 // Pins (GPIO numbers)
 #define PIN_SWIO                 0   // SWIO / SWDIO - connect to the target's SWIO (PD1 on CH32V003)
-#define PIN_SWCLK                1   // SWCLK - only for 2-wire RVSWD targets (CH32V10x/V20x/V30x, CH5xx)
+#define PIN_SWCLK                -1  // SWCLK for 2-wire RVSWD targets (CH32V10x/V20x/V30x, CH5xx), -1 = single-wire only
 #define PIN_TARGET_POWER         -1  // Optional GPIO that switches target power (high = on), -1 = none
 
 #define SYS_CLOCK_MHZ            125

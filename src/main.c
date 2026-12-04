@@ -5,6 +5,8 @@
 // Structure follows the ESP32-S2 programmer from
 // https://github.com/cnlohr/esp32s2-cookbook/tree/master/ch32v003programmer (MIT).
 #include <string.h>
+#include <stdlib.h>
+#include "pico/bootrom.h"
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
 #include "tusb.h"
@@ -13,6 +15,40 @@
 #include "funprog_port.h"
 #include "funprog_rvswdio.h"
 #include "bitbang_rvswdio_rp2040.h"
+
+// minichlink -X boot             - reboot into the USB bootloader
+// minichlink -X t100:200:400:800  - set SWIO timings T1..T4 in ns
+static void VendorCommand( const char * buffer, unsigned short len )
+{
+	char cmd[64];
+	if( len >= sizeof(cmd) ) return;
+	memcpy( cmd, buffer, len );
+	cmd[len] = 0;
+
+	if( strcmp( cmd, "boot" ) == 0 )
+	{
+		reset_usb_boot( 0, 0 );
+	}
+	else if( cmd[0] == 't' )
+	{
+		int t[4];
+		char * p = cmd + 1;
+		int n = 0;
+		while( n < 4 && *p )
+		{
+			t[n++] = strtol( p, &p, 10 );
+			if( *p == ':' ) p++;
+		}
+		if( n == 4 )
+		{
+			SWDIO_T1 = NS_TO_LOOPS( t[0] );
+			SWDIO_T2 = NS_TO_LOOPS( t[1] );
+			SWDIO_T3 = NS_TO_LOOPS( t[2] );
+			SWDIO_T4 = NS_TO_LOOPS( t[3] );
+		}
+	}
+}
+
 #if CH5xx_SUPPORT
 #include "funprog_ch5xx.h"
 #endif
@@ -72,7 +108,9 @@ int main( void )
 	set_sys_clock_khz( SYS_CLOCK_MHZ * 1000, true );
 
 	pin_setup( PIN_SWIO );
+#if PIN_SWCLK >= 0
 	pin_setup( PIN_SWCLK );
+#endif
 #if PIN_TARGET_POWER >= 0
 	gpio_init( PIN_TARGET_POWER );
 	gpio_set_dir( PIN_TARGET_POWER, GPIO_OUT );
@@ -81,7 +119,9 @@ int main( void )
 
 	memset( &state, 0, sizeof( state ) );
 	state.pinmaskD = 1u << PIN_SWIO;
+#if PIN_SWCLK >= 0
 	state.pinmaskC = 1u << PIN_SWCLK;
+#endif
 	state.t1coeff = SWD_T1;
 
 	tusb_init();

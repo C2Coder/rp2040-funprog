@@ -44,8 +44,6 @@
 // Whole binary runs from RAM (copy_to_ram), nothing to do here.
 #define IRAM
 
-static void VendorCommand( const char * buffer, unsigned short len )
-{
-}
+// VendorCommand() is in main.c, it needs the timing variables from the PHY.
 
 #endif

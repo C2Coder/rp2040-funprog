@@ -13,10 +13,11 @@
 #define NS_TO_LOOPS(ns) ( ((ns) * SYS_CLOCK_MHZ / 3000) > 0 ? ((ns) * SYS_CLOCK_MHZ / 3000) : 1 )
 
 // SWIO: '1' is a short low pulse, '0' is a long one.
-#define SWDIO_T1 NS_TO_LOOPS( 100 )
-#define SWDIO_T2 NS_TO_LOOPS( 200 )
-#define SWDIO_T3 NS_TO_LOOPS( 400 )
-#define SWDIO_T4 NS_TO_LOOPS( 800 )
+// Variables so they can be tuned at runtime with minichlink -X t<T1>:<T2>:<T3>:<T4> (ns).
+static int SWDIO_T1 = NS_TO_LOOPS( 100 );
+static int SWDIO_T2 = NS_TO_LOOPS( 200 );
+static int SWDIO_T3 = NS_TO_LOOPS( 400 );
+static int SWDIO_T4 = NS_TO_LOOPS( 800 );
 // RVSWD half clock periods.
 #define SWD_T1 NS_TO_LOOPS( 200 )
 #define SWD_T2 NS_TO_LOOPS( 350 ) // Used for CH591/2 and CH571/3

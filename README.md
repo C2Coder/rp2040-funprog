@@ -17,12 +17,12 @@ It is a port of the funprog programmer family to the RP2040:
 | RP2040 | Target | Notes |
 |---|---|---|
 | GPIO0 | SWIO (PD1 on CH32V003) | single-wire targets (CH32V003, V00x, X035, ...) |
-| GPIO1 | SWCLK | only for 2-wire RVSWD targets (CH32V10x/V20x/V30x) |
+| GPIO1 | SWCLK | only for 2-wire RVSWD targets (CH32V10x/V20x/V30x), off by default - set `PIN_SWCLK` |
 | 3V3 | VDD | |
 | GND | GND | |
 
-No external pull-up is needed. A 10k pull-up from SWIO to 3V3 does not hurt.
-Pins and an optional target power switch pin are set in `src/funprog_config.h`.
+Single-wire only by default. No external pull-up is needed. A 10k pull-up from SWIO to 3V3 does not hurt.
+Pins (SWCLK is off by default) and an optional target power switch pin are set in `src/funprog_config.h`.
 
 ## Flashing the firmware
 
@@ -65,3 +65,8 @@ MIT, see [LICENSE](LICENSE). Includes work by CNLohr (MIT).
 ch32fun is a submodule under its own MIT license.
 `pico_sdk_import.cmake` is from the Pico SDK, BSD-3-Clause, see
 [LICENSES/BSD-3-Clause-pico-sdk.txt](LICENSES/BSD-3-Clause-pico-sdk.txt).
+
+## Vendor commands
+
+- `minichlink -X boot` - reboot into the USB bootloader (flash a new uf2 without pressing BOOT)
+- `minichlink -X t100:200:400:800` - set SWIO timings T1..T4 in ns
