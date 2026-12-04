@@ -21,7 +21,7 @@ target_include_directories(rp2040_funprog PRIVATE
 
 target_compile_options(rp2040_funprog PRIVATE -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-label)
 
-target_link_libraries(rp2040_funprog PRIVATE pico_stdlib tinyusb_device)
+target_link_libraries(rp2040_funprog PRIVATE pico_stdlib tinyusb_device pico_status_led)
 
 # Run everything from RAM, so bit-bang timing does not depend on XIP cache misses.
 pico_set_binary_type(rp2040_funprog copy_to_ram)

@@ -20,21 +20,24 @@
 #define TARGET_POWER(on)
 #endif
 
+// Set by POWER_OFF, so the idle probe does not drive a powered-down target.
+extern bool target_power_off;
+
 #define POWER_SETUP
 
 // Power on: lines driven high.
-#define POWER_ON do { TARGET_POWER( 1 ); \
+#define POWER_ON do { target_power_off = false; TARGET_POWER( 1 ); \
                       sio_hw->gpio_set = state.pinmaskD | state.pinmaskC; \
                       sio_hw->gpio_oe_set = state.pinmaskD | state.pinmaskC; } while(0)
 
 // Power off: with a power switch drive lines low so the target is not back
 // powered, without one just release them.
 #if PIN_TARGET_POWER >= 0
-#define POWER_OFF do { sio_hw->gpio_clr = state.pinmaskD | state.pinmaskC; \
+#define POWER_OFF do { target_power_off = true; sio_hw->gpio_clr = state.pinmaskD | state.pinmaskC; \
                        sio_hw->gpio_oe_set = state.pinmaskD | state.pinmaskC; \
                        TARGET_POWER( 0 ); } while(0)
 #else
-#define POWER_OFF do { sio_hw->gpio_oe_clr = state.pinmaskD | state.pinmaskC; \
+#define POWER_OFF do { target_power_off = true; sio_hw->gpio_oe_clr = state.pinmaskD | state.pinmaskC; \
                        sio_hw->gpio_set = state.pinmaskD | state.pinmaskC; } while(0)
 #endif
 

@@ -10,6 +10,7 @@
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
 #include "tusb.h"
+#include "pico/status_led.h"
 
 #include "funprog_config.h"
 #include "funprog_port.h"
@@ -59,6 +60,41 @@ static uint8_t retbuff[264];
 static volatile int cmdlen;
 static volatile bool cmd_pending;
 static volatile bool retisready;
+bool target_power_off;
+
+// Status LED (WS2812 on the RP2040-Zero)
+#define LED_LEVEL 0x18
+#define COLOR_NO_TARGET PICO_COLORED_STATUS_LED_COLOR_FROM_RGB( LED_LEVEL, 0, 0 )
+#define COLOR_TARGET    PICO_COLORED_STATUS_LED_COLOR_FROM_RGB( 0, LED_LEVEL, 0 )
+#define COLOR_BUSY      PICO_COLORED_STATUS_LED_COLOR_FROM_RGB( 0, 0, LED_LEVEL )
+
+#define PROBE_INTERVAL_US 500000
+#define HOST_IDLE_US      1000000
+#define BUSY_SHOW_US      200000
+
+static void led_set( uint32_t color )
+{
+	static uint32_t current = 0xffffffff;
+	if( color == current ) return;
+	current = color;
+	colored_status_led_set_state( false );
+	colored_status_led_set_on_with_color( color );
+}
+
+// Checks if a target answers on SWIO, same as the first step of InitializeSWDSWIO().
+// Uses its own state so a minichlink session is not disturbed.
+static bool probe_target( void )
+{
+	struct SWIOState p;
+	memset( &p, 0, sizeof( p ) );
+	p.pinmaskD = state.pinmaskD;
+	p.t1coeff = SWD_T1;
+	p.opmode = 1;
+	MCFWriteReg32( &p, DMSHDWCFGR, 0x5aa50000 | (1<<10) );
+	MCFWriteReg32( &p, DMCFGR, 0x5aa50000 | (1<<10) );
+	uint32_t value = 0;
+	return MCFReadReg32( &p, DMCFGR, &value ) == 0 && ( value & 0xffff0000 ) == 0x5aa50000;
+}
 
 static bool is_funprog_report( uint8_t id )
 {
@@ -124,16 +160,33 @@ int main( void )
 #endif
 	state.t1coeff = SWD_T1;
 
+	status_led_init();
 	tusb_init();
+
+	uint32_t last_cmd = time_us_32() - HOST_IDLE_US;
+	uint32_t last_probe = time_us_32() - PROBE_INTERVAL_US;
+	bool target_found = false;
 
 	while( 1 )
 	{
 		tud_task();
+		uint32_t now = time_us_32();
 		if( cmd_pending )
 		{
+			led_set( COLOR_BUSY );
 			HandleCommandBuffer( cmdbuf, cmdlen, retbuff, sizeof( retbuff ) - 1 );
 			cmd_pending = false;
 			retisready = true;
+			last_cmd = now;
 		}
+
+		if( now - last_cmd < BUSY_SHOW_US ) continue;
+
+		if( now - last_cmd > HOST_IDLE_US && now - last_probe > PROBE_INTERVAL_US && !target_power_off )
+		{
+			target_found = probe_target();
+			last_probe = now;
+		}
+		led_set( target_found ? COLOR_TARGET : COLOR_NO_TARGET );
 	}
 }

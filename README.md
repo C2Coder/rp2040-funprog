@@ -24,6 +24,16 @@ It is a port of the funprog programmer family to the RP2040:
 Single-wire only by default. No external pull-up is needed. A 10k pull-up from SWIO to 3V3 does not hurt.
 Pins (SWCLK is off by default) and an optional target power switch pin are set in `src/funprog_config.h`.
 
+## Status LED
+
+While minichlink is idle the programmer checks for a target on SWIO every 0.5 s.
+
+| Color | Meaning |
+|---|---|
+| red | no target answering |
+| green | target found |
+| blue | minichlink is talking to it |
+
 ## Flashing the firmware
 
 Hold BOOT while plugging in the board, then copy `rp2040_funprog.uf2` to the
